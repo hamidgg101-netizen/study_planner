@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
-// phase:4
-void main(){
+import 'database_helper.dart';
+
+final database = GoalsDatabase();
+
+Future<void> main() async{
+  WidgetsFlutterBinding.ensureInitialized();
+  await database.initDatabase();
   runApp(const StudyPlanner());
 }
 
@@ -14,24 +19,29 @@ class StudyPlanner extends StatefulWidget{
 class _StudyPlannerState extends State<StudyPlanner> {
 
   // LOGIC: Study plans data
-List<Map<String, dynamic>> plans = [
-  {
-    'subject': 'English 2',
-    'hours': 2,
-    'done': false,
-  },
-  {
-    'subject': 'Advanced Programming',
-    'hours': 1,
-    'done': false,
-  },
+List<Map<String, dynamic>> plans = [];
 
-  {
-    'subject': 'Financial Accounting',
-    'hours': 2,
-    'done': false,
-  },
-];
+ // LOGIC: Initialize state
+@override
+void initState() {
+  super.initState();
+  loadGoals();
+}
+
+
+  // LOGIC: Load saved study goals
+Future<void> loadGoals() async {
+  final data = await database.getGoals();
+
+  if (!mounted) {
+    return;
+  }
+
+  setState(() {
+    plans= data;
+  });
+}
+
 
 // LOGIC: Add study plan
 Future<void> addNewPlan(BuildContext context) async {
@@ -45,6 +55,13 @@ Future<void> addNewPlan(BuildContext context) async {
   );
 
   if (result != null && mounted) {
+ final id = await database.insertGoal(result);
+ result['id'] = id;
+
+  if (!mounted) {
+    return;
+  }
+
     setState(() {
       plans.add(result);
     });
@@ -52,17 +69,41 @@ Future<void> addNewPlan(BuildContext context) async {
 }
 
 // LOGIC: Change study plan status
-void changePlanStatus(int index) {
+Future<void> changePlanStatus(int index) async{
+
+  int id = plans[index]['id'];
+  bool newStatus = !plans[index]['done'];
+  await database.updateGoal(id, newStatus);
+
+  if (!mounted) {
+    return;
+  }
+
   setState(() {
-    plans[index]['done'] = ! plans[index]['done'];
+     for (var plan in plans) {
+    if (plan['id'] == id) {
+      plan['done'] = newStatus;
+      break;
+    }
+     }
   });
 }
 
 
 // LOGIC: Delete study plan
-void deletePlan(int index) {
+Future<void> deletePlan(int index) async{
+
+  int id = plans[index]['id'];
+  await database.deleteGoal(id);
+
+  if (!mounted) {
+    return;
+  }
+
   setState(() {
-    plans.removeAt(index);
+    plans.removeWhere((plan){
+      return plan['id'] == id;
+     });
   });
 }
 
@@ -322,12 +363,13 @@ final hoursController = TextEditingController();
 
   // LOGIC: Release input controllers
   @override
-
   void dispose() {
   subjectController.dispose();
   hoursController.dispose();
   super.dispose();
 }
+
+@override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color.fromARGB(255, 35, 112, 58),
