@@ -1,11 +1,63 @@
 import 'package:flutter/material.dart';
-
+// phase:2
 void main(){
   runApp(const StudyPlanner());
 }
 
-class StudyPlanner extends StatelessWidget{
+class StudyPlanner extends StatefulWidget{
  const StudyPlanner({super.key});
+
+  @override
+  State<StudyPlanner> createState() => _StudyPlannerState();
+}
+
+class _StudyPlannerState extends State<StudyPlanner> {
+
+  // LOGIC: Study plans data
+List<Map<String, dynamic>> plans = [
+  {
+    'subject': 'English 2',
+    'hours': 2,
+    'done': false,
+  },
+  {
+    'subject': 'Advanced Programming',
+    'hours': 1,
+    'done': false,
+  },
+
+  {
+    'subject': 'Financial Accounting',
+    'hours': 2,
+    'done': false,
+  },
+];
+
+// LOGIC: Add study plan
+void addNewPlan() {
+  setState(() {
+    plans.add({
+    'subject': 'Distributed Systems',
+    'hours': 1,
+    'done': false,
+    });
+  });
+}
+
+// LOGIC: Change study plan status
+void changePlanStatus(int index) {
+  setState(() {
+    plans[index]['done'] = ! plans[index]['done'];
+  });
+}
+
+
+// LOGIC: Delete study plan
+void deletePlan(int index) {
+  setState(() {
+    plans.removeAt(index);
+  });
+}
 
   @override
   Widget build(BuildContext context) {
@@ -43,41 +95,48 @@ body: Padding(
       ),
       const SizedBox(height: 10),
 
-// STATIC: First study plan
-      Card(
-  elevation: 3,
-  child: ListTile(
-    title: const Text('English 2'),
-    subtitle: const Text('2 Hours'),
-    trailing: const Icon(Icons.book),
-    tileColor: const Color.fromARGB(255, 105, 119, 129),
-    textColor: const Color.fromARGB(255, 51, 48, 48),
-  ),
+ // CONNECTION: Display study plans
+ Expanded(
+  child: ListView.builder(
+    itemCount: plans.length,
+    itemBuilder: (context, index) {
+      return Card(
+        elevation: 3,
+
+
+// ListTile
+        child: ListTile(
+
+leading:Checkbox(
+  value: plans[index]['done'],
+   activeColor: const Color.fromARGB(255, 44, 53, 44),
+  checkColor: const Color.fromARGB(255, 255, 255, 255),
+  onChanged: (value) {
+    changePlanStatus(index);
+  },
 ),
 
+          title: Text(plans[index]['subject'],
+          
+       style: TextStyle(
+       decoration: plans[index]['done']? TextDecoration.lineThrough: TextDecoration.none,
+          ),
+          ),
 
-// STATIC: Second study plan
-    Card(
-  elevation: 3,
-  child: ListTile(
-    title: const Text('Advanced Programming'),
-    subtitle: const Text('1 Hour'),
-    trailing: const Icon(Icons.code),
-    tileColor: const Color.fromARGB(255, 105, 119, 129),
-    textColor: const Color.fromARGB(255, 51, 48, 48),
-    
-  ),
+          subtitle:Text('${plans[index]['hours']} Hours'),
+
+          trailing:IconButton(
+  icon: const Icon(Icons.delete),
+  color: const Color.fromARGB(255, 48, 44, 44),
+  onPressed: () {
+    deletePlan(index);
+  },
 ),
-
-// STATIC: Third study plan
-    Card(
-  elevation: 3,
-  child: ListTile(
-    title: const Text('Financial Accounting'),
-    subtitle: const Text('2 Hours'),
-    trailing: const Icon(Icons.money_sharp),
-    tileColor: const Color.fromARGB(255, 105, 119, 129),
-    textColor: const Color.fromARGB(255, 51, 48, 48),
+          tileColor: const Color.fromARGB(255, 105, 119, 129),
+          textColor: const Color.fromARGB(255, 51, 48, 48),
+        ),
+      );
+    },
   ),
 ),
 
@@ -85,9 +144,11 @@ body: Padding(
   ),
 ),
 
-// STATIC: Add button
+// CONNECTION: Add button
 floatingActionButton: FloatingActionButton(
-  onPressed: () {},
+  onPressed: () {
+      addNewPlan();
+  },
   backgroundColor: const Color.fromARGB(255, 46, 83, 110),
   foregroundColor: Colors.white,
   child: const Icon(Icons.add_card),
