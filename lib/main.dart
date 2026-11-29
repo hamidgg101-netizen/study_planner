@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-// phase:3
+// phase:4
 void main(){
   runApp(const StudyPlanner());
 }
@@ -34,14 +34,21 @@ List<Map<String, dynamic>> plans = [
 ];
 
 // LOGIC: Add study plan
-void addNewPlan() {
-  setState(() {
-    plans.add({
-    'subject': 'Distributed Systems',
-    'hours': 1,
-    'done': false,
+Future<void> addNewPlan(BuildContext context) async {
+  final result = await Navigator.push<Map<String, dynamic>>(
+    context,
+    MaterialPageRoute(
+      builder: (context) {
+        return const AddGoalScreen();
+      },
+    ),
+  );
+
+  if (result != null && mounted) {
+    setState(() {
+      plans.add(result);
     });
-  });
+  }
 }
 
 // LOGIC: Change study plan status
@@ -195,17 +202,21 @@ leading:Checkbox(
 ),
 
 // CONNECTION: Add button
-floatingActionButton: FloatingActionButton(
-  onPressed: () {
-      addNewPlan();
+floatingActionButton: Builder(
+  builder: (context) {
+    return FloatingActionButton(
+      onPressed: () {
+        addNewPlan(context);
+      },
+      backgroundColor: const Color.fromARGB(255, 46, 83, 110),
+      foregroundColor: Colors.white,
+      child: const Icon(Icons.add_card),
+    );
   },
-  backgroundColor: const Color.fromARGB(255, 46, 83, 110),
-  foregroundColor: Colors.white,
-  child: const Icon(Icons.add_card),
 ),
-
-     ) );
-  }
+),
+);
+}
 }
 
 
@@ -268,4 +279,166 @@ Widget build(BuildContext context) {
     ),
   );
 }
+}
+
+// STATIC: Add goal screen
+class AddGoalScreen extends StatefulWidget {
+  const AddGoalScreen({super.key});
+
+  @override
+  State<AddGoalScreen> createState() {
+    return _AddGoalScreen();
+  }
+}
+
+class _AddGoalScreen extends State<AddGoalScreen> {
+
+ // LOGIC: Input controllers
+final subjectController = TextEditingController();
+final hoursController = TextEditingController();
+
+  // LOGIC: Validate and save study plan
+  void validateData() {
+  String subject = subjectController.text.trim();
+  int? hours = int.tryParse(hoursController.text);
+
+  if (subject.isEmpty || hours == null || hours <= 0) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Please enter valid information'),
+        backgroundColor: Colors.red,
+      ),
+    );
+
+    return;
+  }
+  // CONNECTION: Return valid study plan
+  Navigator.pop(context, {
+  'subject': subject,
+  'hours': hours,
+  'done': false,
+});
+}
+
+  // LOGIC: Release input controllers
+  @override
+
+  void dispose() {
+  subjectController.dispose();
+  hoursController.dispose();
+  super.dispose();
+}
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color.fromARGB(255, 35, 112, 58),
+      appBar: AppBar(
+        title: const Text('Add Study Plan'),
+        centerTitle: true,
+        backgroundColor: const Color.fromARGB(255, 46, 83, 110),
+        foregroundColor: Colors.white,
+      ),
+
+    // STATIC: Input fields
+body: Center(
+  child: SingleChildScrollView(
+    padding: const EdgeInsets.all(25),
+
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+
+      children: [
+
+        // STATIC: Subject heading
+        const Text(
+          'Subject Name',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+
+        const SizedBox(height: 10),
+
+        // STATIC: Subject field
+        TextField(
+          controller: subjectController,
+          keyboardType: TextInputType.text,
+
+          decoration: InputDecoration(
+            hintText: 'Enter subject name',
+            filled: true,
+            fillColor: const Color.fromARGB(255, 155, 172, 162),
+            prefixIcon: const Icon(Icons.book),
+
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 25),
+
+        // STATIC: Hours heading
+        const Text(
+          'Study Hours',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+
+        const SizedBox(height: 10),
+
+        // STATIC: Hours field
+        TextField(
+          controller: hoursController,
+          keyboardType: TextInputType.number,
+
+          decoration: InputDecoration(
+            hintText: 'Enter study hours',
+            filled: true,
+            fillColor: const Color.fromARGB(255, 155, 172, 162),
+            prefixIcon: const Icon(Icons.access_time),
+
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 35),
+
+        // CONNECTION: Save button
+        ElevatedButton(
+          onPressed: () {
+            validateData();
+          },
+
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color.fromARGB(255, 46, 83, 110),
+            foregroundColor: Colors.white,
+            minimumSize: const Size(double.infinity, 55),
+
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+
+          child: const Text(
+            'Save',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ],
+    ),
+  ),
+),
+);
+} 
 }
